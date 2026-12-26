@@ -119,3 +119,8 @@ Open:
 - [WebSocket v2 & Binary Relay Protocol](docs/02_protocol_and_api.md)
 - [UI/UX Flow](docs/03_ui_ux_flow.md)
 - [Phase Plan & Tests](docs/04_phase_plan_and_tests.md)
+
+---
+
+## License
+Released under the [MIT License](LICENSE).
