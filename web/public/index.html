@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Classroom" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <title>Offline Classroom</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- STARTUP SPLASH / LOADING SCREEN -->
+  <div id="boot-loader" class="boot-loader" role="status" aria-live="polite">
+    <div class="boot-card">
+      <div class="boot-logo-wrap">
+        <div class="boot-ring" aria-hidden="true"></div>
+        <div class="boot-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+            <path d="M6 12v5c3 3 9 3 12 0v-5" />
+          </svg>
+        </div>
+      </div>
+
+      <h1 class="boot-title">Offline Classroom</h1>
+      <p id="boot-inst-sub" class="boot-sub">Local Wi-Fi Video, Voice, Chat &amp; Notes</p>
+
+      <div class="boot-progress-track" aria-hidden="true">
+        <div id="boot-progress-bar" class="boot-progress-bar"></div>
+      </div>
+
+      <p id="boot-status-text" class="boot-status-text">Loading profile...</p>
+
+      <div class="boot-checks">
+        <div id="boot-chk-profile" class="boot-chk"><span class="chk-dot"></span><span>Profile</span></div>
+        <div id="boot-chk-server" class="boot-chk"><span class="chk-dot"></span><span>Server</span></div>
+        <div id="boot-chk-ws" class="boot-chk"><span class="chk-dot"></span><span>Live link</span></div>
+        <div id="boot-chk-media" class="boot-chk"><span class="chk-dot"></span><span>Media</span></div>
+      </div>
+
+      <button id="boot-retry-btn" type="button" class="btn-primary btn-sm hidden">Retry Connection</button>
+    </div>
+  </div>
+
+  <!-- SHARED TOP HEADER -->
+  <header id="app-topbar" class="topbar">
+    <div class="brand">
+      <button id="brand-home-btn" type="button" class="brand-btn" title="Home">
+        <span class="logo-box" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+            <path d="M6 12v5c3 3 9 3 12 0v-5" />
+          </svg>
+        </span>
+        <div class="brand-text">
+          <strong id="topbar-title">Offline Classroom</strong>
+          <span id="topbar-inst" class="brand-sub hidden"></span>
+        </div>
+      </button>
+      <span id="room-badge" class="pill pill-blue hidden">class-101</span>
+      <span id="lock-badge" class="pill pill-warn hidden">Locked</span>
+      <span id="lan-status" class="pill pill-neutral">
+        <span class="dot"></span>
+        <span id="lan-status-text">Connecting...</span>
+      </span>
+    </div>
+
+    <div id="intro-actions" class="topbar-actions">
+      <button id="install-app-btn" type="button" class="btn-secondary btn-sm hidden">Install</button>
+      <button id="intro-nav-dashboard" type="button" class="btn-primary btn-sm">Get Started</button>
+    </div>
+
+    <div id="dash-actions" class="topbar-actions hidden">
+      <button id="dash-top-profile-btn" type="button" class="profile-chip" title="Profile">
+        <span id="top-avatar" class="chip-avatar">?</span>
+        <span id="top-profile-name" class="hide-xs">Profile</span>
+      </button>
+    </div>
+
+    <div id="room-actions" class="topbar-actions hidden">
+      <button id="toggle-people-btn" type="button" class="nav-btn active" aria-pressed="true" aria-controls="left-sidebar">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>People</span>
+      </button>
+      <button id="toggle-right-btn" type="button" class="nav-btn active" aria-pressed="true" aria-controls="right-sidebar">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>Chat</span>
+      </button>
+    </div>
+  </header>
+
+  <div id="status-bar" class="status-bar hidden" role="status" aria-live="polite"></div>
+
+  <!-- FIRST-RUN STEP 1: PERMISSIONS (No Dashboard Yet) -->
+  <section id="view-permissions" class="setup-view hidden">
+    <div class="setup-card surface-card">
+      <span class="pill pill-blue">Step 1 of 2 • First-Time Setup</span>
+      <h2>Allow Camera &amp; Mic Permissions</h2>
+      <p class="hint">Asked once when you first open the app and remembered on future updates. Everything stays 100% local on Wi-Fi.</p>
+
+      <div class="perm-list">
+        <div class="perm-row">
+          <div><strong>Camera</strong><div class="hint" style="font-size:11px;">Video classes &amp; QR code scanner</div></div>
+          <span id="setup-cam-badge" class="pill pill-neutral">Checking...</span>
+        </div>
+        <div class="perm-row">
+          <div><strong>Microphone</strong><div class="hint" style="font-size:11px;">Live voice &amp; audio classes</div></div>
+          <span id="setup-mic-badge" class="pill pill-neutral">Checking...</span>
+        </div>
+      </div>
+
+      <p id="setup-perm-help" class="perm-help hidden"></p>
+
+      <button id="setup-allow-btn" type="button" class="btn-primary btn-lg">Allow Camera &amp; Mic</button>
+      <button id="setup-skip-perm-btn" type="button" class="btn-secondary">Continue to Profile →</button>
+    </div>
+  </section>
+
+  <!-- VIEW 1: INSTITUTION / ONBOARDING INTRO -->
+  <section id="view-intro" class="intro-view hidden">
+    <div class="intro-inner">
+      <div class="intro-hero">
+        <div class="hero-pill-row">
+          <span class="pill pill-blue">Offline Classroom v2.1</span>
+          <span class="pill pill-neutral">100% Local Wi-Fi</span>
+        </div>
+        <h1 id="intro-heading">Your College Classroom<br />Without Internet</h1>
+        <p class="intro-sub">
+          Fast local video, voice, front/back camera switching, secure Room PINs, attendance export, chat, and 50 MB file sharing — built for real offline classrooms.
+        </p>
+
+        <div class="inst-setup-card">
+          <label for="onboard-institution">Institution / Department Name (optional)</label>
+          <div class="inst-row">
+            <input id="onboard-institution" maxlength="60" placeholder="e.g., ABC Engineering College • CSE" />
+            <button id="intro-start-btn" type="button" class="btn-primary">Continue →</button>
+          </div>
+        </div>
+
+        <div id="intro-live-strip" class="intro-live-strip">
+          <span class="strip-item"><strong>Host</strong> <span id="intro-host-url">checking...</span></span>
+          <span class="strip-sep">•</span>
+          <span class="strip-item"><strong id="intro-rooms-count">0</strong> rooms</span>
+          <span class="strip-sep">•</span>
+          <span class="strip-item"><strong id="intro-rtt">—</strong></span>
+        </div>
+      </div>
+
+      <div class="feature-grid">
+        <article class="feature-card">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          </div>
+          <h3>Front &amp; Back Camera</h3>
+          <p>Flip cameras smoothly mid-class to show notes or a whiteboard — auto P2P + Wi-Fi Relay fallback.</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
+          <h3>Secure Classrooms</h3>
+          <p>Optional Room PIN with lockout protection, host Lock/Mute/Kick controls, and attendance CSV export.</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/></svg>
+          </div>
+          <h3>50 MB File Sharing</h3>
+          <p>Upload PDFs, slides, and images directly over local Wi-Fi with live progress and native downloads.</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </div>
+          <h3>One-Tap Offline Updates</h3>
+          <p>Share the app APK and updates directly over classroom Wi-Fi — no Play Store or internet needed.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: DASHBOARD (Desktop Left Sidebar + Mobile Bottom Nav Bar) -->
+  <section id="view-dashboard" class="dash-view hidden">
+    <aside id="dash-sidebar" class="dash-sidebar" aria-label="Dashboard Navigation">
+      <div class="dash-sidebar-head">
+        <span class="sidebar-kicker">Classroom Hub</span>
+      </div>
+      <nav class="dash-nav">
+        <button type="button" class="dash-nav-item active" data-panel="overview">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+          <span>Overview</span>
+        </button>
+        <button type="button" class="dash-nav-item" data-panel="join">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+          <span>Join / Host</span>
+        </button>
+        <button type="button" class="dash-nav-item" data-panel="qr">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          <span>QR &amp; Share</span>
+        </button>
+        <button type="button" class="dash-nav-item" data-panel="profile">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>Profile</span>
+        </button>
+      </nav>
+
+      <div class="dash-sidebar-foot">
+        <div class="info-label">Shareable Host URL</div>
+        <button id="dash-copy-ip" type="button" class="ip-badge" title="Copy URL">loading...</button>
+        <button id="dash-back-intro" type="button" class="text-link">← About &amp; Guide</button>
+      </div>
+    </aside>
+
+    <div class="dash-content">
+      <!-- PANEL: OVERVIEW -->
+      <div id="panel-overview" class="dash-panel">
+        <div class="panel-header">
+          <div>
+            <span id="overview-inst-badge" class="pill pill-blue" style="margin-bottom:6px;">Offline Classroom</span>
+            <h2 id="overview-greeting">Welcome back</h2>
+            <p class="hint" id="overview-inst-hint">Live status of your local Wi-Fi classroom server.</p>
+          </div>
+          <button id="overview-refresh-btn" type="button" class="btn-secondary btn-sm">Refresh</button>
+        </div>
+
+        <div id="host-warnings-box" class="warn-banner hidden"></div>
+
+        <div class="surface-card how-card">
+          <div class="card-head" style="margin-bottom:8px;">
+            <h3>How It Works</h3>
+            <span class="pill pill-neutral">No Internet Needed</span>
+          </div>
+          <div class="how-steps">
+            <div class="how-step">
+              <span class="step-num">1</span>
+              <div><strong>Start Hotspot</strong><span>Host turns on Wi-Fi hotspot or PC server (Mobile Data OFF for fastest P2P).</span></div>
+            </div>
+            <div class="how-step">
+              <span class="step-num">2</span>
+              <div><strong>Share or Scan QR</strong><span>Classmates scan the Room QR or App APK QR over the same Wi-Fi.</span></div>
+            </div>
+            <div class="how-step">
+              <span class="step-num">3</span>
+              <div><strong>Teach &amp; Share Offline</strong><span>Front/back camera, voice, chat, attendance CSV &amp; 50 MB files.</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-card"><span class="stat-label">Server</span><strong id="stat-status" class="stat-value blue-text">Online</strong></div>
+          <div class="stat-card"><span class="stat-label">Students</span><strong id="stat-users" class="stat-value">0</strong></div>
+          <div class="stat-card"><span class="stat-label">Rooms</span><strong id="stat-rooms" class="stat-value">0</strong></div>
+          <div class="stat-card"><span class="stat-label">Latency</span><strong id="stat-rtt" class="stat-value">—</strong></div>
+        </div>
+
+        <div class="dash-two-col">
+          <div class="surface-card">
+            <div class="card-head">
+              <h3>Active Rooms</h3>
+              <button type="button" class="btn-primary btn-sm" data-goto-panel="join">+ Create</button>
+            </div>
+            <div id="active-rooms-list" class="room-list">
+              <div class="empty-box">No active rooms yet. Tap <strong>+ Create</strong> to start one.</div>
+            </div>
+          </div>
+
+          <div class="surface-card">
+            <div class="card-head"><h3>Quick Actions</h3></div>
+            <div class="quick-actions">
+              <button type="button" class="action-row" data-goto-panel="join">
+                <strong>Join or Host a Room</strong>
+                <span>Uses your saved profile automatically</span>
+              </button>
+              <button type="button" class="action-row" data-goto-panel="qr">
+                <strong>QR Code &amp; Share App</strong>
+                <span>Let classmates join or download the APK offline</span>
+              </button>
+              <button id="overview-scan-btn" type="button" class="action-row">
+                <strong>Scan Classroom QR</strong>
+                <span>Open another host's room on this device</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL: JOIN / CREATE ROOM -->
+      <div id="panel-join" class="dash-panel hidden">
+        <div class="panel-header">
+          <div>
+            <h2>Join or Host Room</h2>
+            <p class="hint">Your profile connects automatically — no need to re-type your name.</p>
+          </div>
+        </div>
+
+        <div class="join-layout">
+          <form id="join-form" class="surface-card join-card" novalidate>
+            <!-- Saved profile summary card (replaces typing name every time!) -->
+            <div id="saved-profile-banner" class="saved-profile-card">
+              <div class="sp-main">
+                <div id="sp-avatar" class="avatar-sm" style="background:#2563eb;color:#fff;">?</div>
+                <div>
+                  <strong id="sp-name">Set up your profile</strong>
+                  <div id="sp-meta" class="sp-meta">Tap Edit to save your name once</div>
+                </div>
+              </div>
+              <button type="button" class="btn-secondary btn-sm" data-goto-panel="profile">Edit</button>
+            </div>
+
+            <label>
+              <span>Room Name</span>
+              <input id="room-id" maxlength="32" value="class-101" placeholder="class-101" />
+            </label>
+
+            <label>
+              <span>Room PIN <small class="muted-text">(optional, 4–6 digits)</small></span>
+              <input id="room-pin" type="password" inputmode="numeric" maxlength="6" placeholder="Leave blank if no PIN" autocomplete="off" />
+            </label>
+
+            <div class="two-input-row">
+              <label>
+                <span>Join Mode</span>
+                <select id="join-mode">
+                  <option value="video">Video + Audio</option>
+                  <option value="audio">Audio Only</option>
+                  <option value="chat">Chat &amp; Files</option>
+                </select>
+              </label>
+              <label>
+                <span>Connection</span>
+                <select id="transport-pref">
+                  <option value="auto">Auto (P2P → Relay)</option>
+                  <option value="relay">Wi-Fi Relay</option>
+                </select>
+              </label>
+            </div>
+
+            <button id="join-btn" type="submit" class="btn-primary btn-lg">Enter Classroom</button>
+            <button id="web-scan-qr-btn" type="button" class="btn-secondary">Scan QR Code to Join</button>
+          </form>
+
+          <div class="surface-card check-card">
+            <div class="card-head">
+              <h3>Connection Check</h3>
+              <button id="recheck-btn" type="button" class="btn-secondary btn-sm">Re-check</button>
+            </div>
+            <div class="perm-list">
+              <div class="perm-row"><span>Local Server</span><span id="chk-server-badge" class="pill pill-neutral">Checking...</span></div>
+              <div class="perm-row"><span>Live Link</span><span id="chk-ws-badge" class="pill pill-neutral">Checking...</span></div>
+              <div class="perm-row"><span>Secure Link (HTTPS)</span><span id="chk-https-badge" class="pill pill-neutral">Checking...</span></div>
+              <div class="perm-row"><span>Camera</span><span id="chk-cam-badge" class="pill pill-neutral">Checking...</span></div>
+              <div class="perm-row"><span>Microphone</span><span id="chk-mic-badge" class="pill pill-neutral">Checking...</span></div>
+            </div>
+            <button id="perm-allow-btn" type="button" class="btn-secondary" style="width:100%;">Allow Camera &amp; Mic</button>
+            <p id="perm-help" class="perm-help hidden"></p>
+            <div class="form-note">
+              If a room is new, you become the <strong>Host</strong> (can lock room, set PIN, mute/remove users, and export attendance CSV).
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL: QR & SHARE APP -->
+      <div id="panel-qr" class="dash-panel hidden">
+        <div class="panel-header">
+          <div>
+            <h2>QR Code &amp; Share App</h2>
+            <p class="hint">100% offline QR codes to join a room or share the latest APK.</p>
+          </div>
+        </div>
+
+        <div class="dash-two-col">
+          <div class="surface-card qr-stack">
+            <div class="card-head"><h3>Join Room QR</h3></div>
+            <div class="qr-box"><img id="dash-qr-img" src="/api/qr?room=class-101" alt="Room QR" width="200" height="200" /></div>
+            <input id="qr-room-input" maxlength="32" value="class-101" placeholder="class-101" />
+            <div id="qr-target-url" class="url-preview">loading...</div>
+            <div class="qr-buttons">
+              <button id="qr-copy-btn" type="button" class="btn-primary btn-sm">Copy Link</button>
+              <button id="qr-refresh-btn" type="button" class="btn-secondary btn-sm">Update QR</button>
+            </div>
+          </div>
+
+          <div class="surface-card qr-stack">
+            <div class="card-head">
+              <h3>Share App (.apk)</h3>
+              <span id="apk-version-pill" class="pill pill-blue">v2.1</span>
+            </div>
+            <div class="qr-box"><img id="dash-apk-qr-img" src="/api/qr?type=apk" alt="Download APK QR" width="200" height="200" /></div>
+            <p id="apk-share-hint" class="hint" style="text-align:center;">Checking host APK availability...</p>
+            <a id="apk-download-link" href="/api/app/download" class="btn-primary btn-sm hidden" style="text-decoration:none;text-align:center;">Download APK</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL: ONE-TIME PROFILE -->
+      <div id="panel-profile" class="dash-panel hidden">
+        <div class="panel-header">
+          <div>
+            <span id="profile-step-pill" class="pill pill-blue hidden" style="margin-bottom:6px;">Step 2 of 2 • One-Time Profile</span>
+            <h2 id="profile-heading">Your Profile</h2>
+            <p class="hint">Saved once on this device — automatically kept on restarts and updates.</p>
+          </div>
+        </div>
+
+        <form id="profile-form" class="surface-card profile-card" novalidate>
+          <div class="profile-preview">
+            <div id="prof-preview-avatar" class="avatar-lg" style="background:#2563eb;color:#fff;">?</div>
+            <div>
+              <strong id="prof-preview-name">Student</strong>
+              <div id="prof-preview-sub" class="hint">Saved locally on this device</div>
+            </div>
+          </div>
+
+          <label>
+            <span>Full Name *</span>
+            <input id="prof-name" maxlength="24" placeholder="e.g., Rahul Sharma" autocomplete="name" />
+          </label>
+
+          <div class="two-input-row">
+            <label>
+              <span>Role</span>
+              <select id="prof-role">
+                <option value="student">Student</option>
+                <option value="faculty">Faculty / Host</option>
+              </select>
+            </label>
+            <label>
+              <span>Roll No / ID</span>
+              <input id="prof-roll" maxlength="32" placeholder="e.g., CS-42" />
+            </label>
+          </div>
+
+          <div class="two-input-row">
+            <label>
+              <span>Class / Branch</span>
+              <input id="prof-branch" maxlength="32" placeholder="e.g., 4th Year CSE" />
+            </label>
+            <label>
+              <span>Institution Name</span>
+              <input id="prof-institution" maxlength="60" placeholder="Your College / Dept" />
+            </label>
+          </div>
+
+          <div>
+            <div class="info-label" style="margin-bottom:8px;">Avatar Color</div>
+            <div id="color-swatches" class="color-swatches">
+              <button type="button" class="swatch active" data-color="#2563eb" style="background:#2563eb;" aria-label="Blue"></button>
+              <button type="button" class="swatch" data-color="#1d4ed8" style="background:#1d4ed8;" aria-label="Deep Blue"></button>
+              <button type="button" class="swatch" data-color="#0284c7" style="background:#0284c7;" aria-label="Sky"></button>
+              <button type="button" class="swatch" data-color="#0d9488" style="background:#0d9488;" aria-label="Teal"></button>
+              <button type="button" class="swatch" data-color="#4f46e5" style="background:#4f46e5;" aria-label="Indigo"></button>
+              <button type="button" class="swatch" data-color="#475569" style="background:#475569;" aria-label="Slate"></button>
+            </div>
+          </div>
+
+          <button id="profile-save-btn" type="submit" class="btn-primary btn-lg">Save Profile</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Mobile Bottom Navigation Bar (App-like feel!) -->
+    <nav class="mobile-bottom-nav" aria-label="Bottom Navigation">
+      <button type="button" class="bnav-item active" data-panel="overview">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+        <span>Home</span>
+      </button>
+      <button type="button" class="bnav-item" data-panel="join">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+        <span>Rooms</span>
+      </button>
+      <button type="button" class="bnav-item" data-panel="qr">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        <span>Share</span>
+      </button>
+      <button type="button" class="bnav-item" data-panel="profile">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>Profile</span>
+      </button>
+    </nav>
+  </section>
+
+  <!-- VIEW 3: LIVE CLASSROOM ROOM -->
+  <section id="view-room" class="room-view hidden">
+    <aside id="left-sidebar" class="sidebar sidebar-left" aria-label="Room Details and Participants">
+      <section class="sidebar-section">
+        <div class="section-title">
+          <span class="title-with-icon blue-text">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            Room Details
+          </span>
+          <button id="close-people-btn" type="button" class="icon-close mobile-only" aria-label="Close People">&times;</button>
+        </div>
+
+        <div class="room-info-card">
+          <div class="info-label">Room Name</div>
+          <div id="sidebar-room-name" class="info-value">class-101</div>
+          <div class="info-label" style="margin-top:8px;">Host URL</div>
+          <button id="copy-host-ip" type="button" class="ip-badge">loading...</button>
+
+          <div class="info-label" style="margin-top:8px;">Media Transport</div>
+          <div class="transport-row">
+            <span id="room-transport-pill" class="pill pill-blue">Auto P2P</span>
+            <button id="switch-relay-btn" type="button" class="link-btn">Use Relay</button>
+          </div>
+
+          <button id="sidebar-qr-btn" type="button" class="btn-secondary btn-sm" style="width:100%;margin-top:10px;">QR &amp; Share App</button>
+
+          <!-- Host-only security & attendance controls -->
+          <div id="host-controls-box" class="host-controls hidden">
+            <div class="info-label" style="margin-top:10px;">Host Controls</div>
+            <div class="host-btn-row">
+              <button id="host-lock-btn" type="button" class="btn-secondary btn-sm" style="flex:1;">Lock Room</button>
+              <button id="host-pin-btn" type="button" class="btn-secondary btn-sm" style="flex:1;">Set PIN</button>
+            </div>
+            <button id="host-attendance-btn" type="button" class="btn-primary btn-sm" style="width:100%;">Export Attendance CSV</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="sidebar-section participants-section">
+        <div class="section-title">
+          <span class="title-with-icon">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" class="blue-text"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            Participants
+          </span>
+          <span id="participant-count" class="count-pill">1</span>
+        </div>
+        <ul id="participants-list" class="participants-list"></ul>
+      </section>
+    </aside>
+
+    <div class="stage" aria-label="Video Stage">
+      <div id="video-grid" class="video-grid"></div>
+
+      <div class="control-bar-wrap">
+        <div class="control-bar" role="toolbar" aria-label="Call controls">
+          <button id="toggle-mic" type="button" class="ctrl-circle" title="Mute / Unmute Mic" aria-label="Toggle microphone"></button>
+          <button id="toggle-cam" type="button" class="ctrl-circle" title="Show / Hide Camera" aria-label="Toggle camera"></button>
+          <button id="flip-cam-btn" type="button" class="ctrl-circle" title="Flip Front / Back Camera" aria-label="Flip camera">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 7h-3l-2-2H9L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2Z"/>
+              <path d="m14.5 11.5 1.5 1.5-1.5 1.5"/>
+              <path d="M9.5 14.5 8 13l1.5-1.5"/>
+            </svg>
+          </button>
+          <button id="toggle-screen" type="button" class="ctrl-circle hide-mobile" title="Share Screen" aria-label="Toggle screen sharing">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          </button>
+          <button id="room-qr-btn" type="button" class="ctrl-pill" title="Show QR Code" aria-label="Show QR Code">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            <span>QR</span>
+          </button>
+          <button id="copy-url-btn" type="button" class="ctrl-pill hide-mobile" title="Copy Room URL" aria-label="Copy Room URL">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            <span id="copy-url-text">Copy</span>
+          </button>
+          <span class="ctrl-divider" aria-hidden="true"></span>
+          <button id="leave-btn" type="button" class="ctrl-leave" title="Leave Room" aria-label="Leave Room">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span>Leave</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <aside id="right-sidebar" class="sidebar sidebar-right" aria-label="Chat and Files">
+      <div class="right-tabs">
+        <button id="tab-chat-btn" type="button" class="tab-btn active">Chat</button>
+        <button id="tab-files-btn" type="button" class="tab-btn">Files <span id="files-badge" class="count-pill hidden">0</span></button>
+        <button id="close-right-btn" type="button" class="icon-close mobile-only" aria-label="Close panel">&times;</button>
+      </div>
+
+      <div id="tab-chat-pane" class="tab-pane">
+        <div id="messages" class="messages" aria-live="polite"></div>
+        <form id="chat-form" class="chat-form">
+          <input id="chat-input" maxlength="500" placeholder="Message room..." autocomplete="off" />
+          <button type="submit" class="btn-primary">Send</button>
+        </form>
+      </div>
+
+      <div id="tab-files-pane" class="tab-pane hidden">
+        <div class="file-send-box">
+          <label class="file-drop" for="file-input">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" class="blue-text"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <strong>Share Notes, PDFs or Images</strong>
+            <span>HTTP streaming upload (up to 50 MB)</span>
+          </label>
+          <input id="file-input" type="file" class="hidden" />
+          <div id="upload-progress-wrap" class="upload-progress-wrap hidden">
+            <div id="upload-progress-bar" class="upload-progress-bar"></div>
+          </div>
+          <div id="file-transfer-status" class="transfer-status hidden"></div>
+        </div>
+        <div id="files-list" class="files-list">
+          <div id="files-empty-hint" class="chat-empty">No files shared yet.</div>
+        </div>
+      </div>
+    </aside>
+  </section>
+
+  <!-- QR / SHARE MODAL -->
+  <div id="qr-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="qr-modal-title">
+    <div class="modal-card">
+      <div class="card-head">
+        <h3 id="qr-modal-title">Share Classroom</h3>
+        <button id="qr-modal-close" type="button" class="icon-close" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-tabs">
+        <button id="modal-tab-room" type="button" class="tab-btn active">Room QR</button>
+        <button id="modal-tab-apk" type="button" class="tab-btn">App APK QR</button>
+      </div>
+      <div class="qr-box"><img id="modal-qr-img" src="" alt="QR Code" width="210" height="210" /></div>
+      <div id="modal-qr-url" class="url-preview" style="text-align:center;"></div>
+      <button id="modal-copy-btn" type="button" class="btn-primary" style="width:100%;">Copy Link</button>
+    </div>
+  </div>
+
+  <!-- WEB QR SCANNER MODAL -->
+  <div id="scan-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="scan-modal-title">
+    <div class="modal-card">
+      <div class="card-head">
+        <h3 id="scan-modal-title">Scan Classroom QR</h3>
+        <button id="scan-modal-close" type="button" class="icon-close" aria-label="Close scanner">&times;</button>
+      </div>
+      <video id="scan-video" class="scan-video" autoplay playsinline muted></video>
+      <p id="scan-status" class="hint" style="text-align:center;">Point camera at the host QR code.</p>
+      <button id="scan-cancel-btn" type="button" class="btn-secondary" style="width:100%;">Cancel</button>
+    </div>
+  </div>
+
+  <script src="/media.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
